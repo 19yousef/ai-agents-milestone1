@@ -531,6 +531,7 @@ class TransformOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     output_path: str
     operation: str
+    params: dict[str, Any]        # the validated params, so each result says what ran
     rows_in: int = Field(ge=0)
     rows_out: int = Field(ge=0)
     rows_changed: int = Field(ge=0)
@@ -629,7 +630,7 @@ def _exec_transform(args: ApplyTransformInput, ctx: ToolContext) -> dict:
     out_path = ctx.sandbox_root / WRITE_DIR / f"{base}__{digest}.csv"
     _sandbox_path(ctx, _file_key(ctx, out_path), allowed_dirs=(WRITE_DIR,))  # write only to work/
     ctx.files.write_bytes(out_path, _to_csv(out_header, out_rows))
-    return {"output_path": _file_key(ctx, out_path), "operation": op,
+    return {"output_path": _file_key(ctx, out_path), "operation": op, "params": p,
             "rows_in": len(rows), "rows_out": len(out_rows), "rows_changed": changed,
             "failed_rows": failed[:MAX_LISTED_ITEMS], "failed_count": len(failed)}
 

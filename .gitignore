@@ -181,3 +181,6 @@ cython_debug/
 .cursorindexingignore
 # Project: intermediate files written by apply_transform
 work/
+
+# Optional real-model traces (Colab); the committed traces are the MOCK ones
+real_model_traces/
