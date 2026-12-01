@@ -919,10 +919,12 @@ REGISTRY: dict[str, ToolSpec] = {
             "Do NOT use it to fix data and never reuse a batch_id."),
         input_model=LoadToDbInput, output_model=LoadToDbOutput,
         execute=_exec_load, permission=_check_load,
+        # As in the proposal: ONE extra attempt (max 2 attempts), then a controlled stop.
         # Only a connection error is retried: it happens before anything is written, and
         # the batch_id/file-hash guard blocks a second commit. A timeout is NOT retried,
-        # because the timed-out attempt may still finish in its thread.
-        side_effect=True, timeout_s=10.0, max_retries=2,
+        # because the timed-out write may still finish in its thread (lecture 2: never
+        # blindly retry a side-effect call).
+        side_effect=True, timeout_s=10.0, max_retries=1,
         retry_on=frozenset({"db_connection_error"})),
 }
 

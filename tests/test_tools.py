@@ -308,14 +308,42 @@ def test_load_transient_db_failure_retries_and_loads_exactly_once(make_ctx):
     path = clean(ctx, "data/sales_tool_failure.csv")
     _, ctx = validate_and_record(ctx, path)
     inner = MockPostgres()
-    flaky = FlakyDB(inner, fail_times=2)                 # MOCK connection error twice
+    flaky = FlakyDB(inner, fail_times=1)                 # MOCK connection error once
     ctx = dataclasses.replace(ctx, db=flaky)
     trace = []
     res = run_tool("load_to_db", load_args(path), ctx, trace=trace)
     assert res["status"] == "ok"
-    assert flaky.begin_calls == 3 and trace[0]["attempts"] == 3
+    assert flaky.begin_calls == 2 and trace[0]["attempts"] == 2
+    assert len(ctx.sleep.delays) == 1                    # one backoff before the retry
     snap = inner.snapshot()
     assert len(snap["sales"]) == 20 and len(snap["load_log"]) == 1   # no double load
+
+
+def test_load_tool_failure_scenario_stops_after_one_retry(make_ctx):
+    """Proposal's tool-failure scenario: the DB is still down after the one retry,
+    so load_to_db stops with a controlled error and writes nothing."""
+    ctx = make_ctx()
+    path = clean(ctx, "data/sales_tool_failure.csv")
+    _, ctx = validate_and_record(ctx, path)
+    inner = MockPostgres()
+    flaky = FlakyDB(inner, fail_times=2)                 # MOCK connection error twice
+    ctx = dataclasses.replace(ctx, db=flaky)
+    trace = []
+    res = run_tool("load_to_db", load_args(path), ctx, trace=trace)
+    assert res["status"] == "error"
+    assert res["error"]["type"] == "db_connection_error"
+    assert res["error"]["retryable"] is True
+    assert flaky.begin_calls == 2 and trace[0]["attempts"] == 2
+    assert inner.snapshot() == {"sales": [], "load_log": []}
+
+
+def test_load_to_db_retry_and_timeout_policy_matches_proposal():
+    spec = tools.REGISTRY["load_to_db"]
+    assert spec.timeout_s == 10.0
+    assert spec.max_retries == 1                         # at most 2 attempts
+    assert spec.retry_on == frozenset({"db_connection_error"})   # never on timeout
+    for name in ["profile_file", "apply_transform", "validate_data"]:
+        assert tools.REGISTRY[name].max_retries == 2
 
 
 def test_non_allowlisted_tool_is_denied_and_db_unchanged(make_ctx):
@@ -453,6 +481,37 @@ def test_timeout_is_transient_and_does_not_wait_for_stuck_call(make_ctx):
     assert res["error"]["type"] == "timeout" and res["error"]["retryable"] is True
     assert trace[0]["attempts"] == 3
     assert elapsed < 2.0                         # shutdown(wait=False): no waiting
+
+
+def test_load_timeout_is_not_retried(make_ctx):
+    """A timed-out write may still complete in its thread, so load_to_db never
+    retries a timeout: one attempt, retryable=False, the agent must stop."""
+
+    class SlowDB(MockPostgres):
+        """MOCK DB whose begin() hangs until released."""
+
+        def __init__(self):
+            super().__init__()
+            self.release = threading.Event()
+            self.begin_calls = 0
+
+        def begin(self):
+            self.begin_calls += 1
+            self.release.wait(timeout=5)
+            return super().begin()
+
+    ctx = make_ctx()
+    path = clean(ctx, "data/sales_tool_failure.csv")
+    _, ctx = validate_and_record(ctx, path)
+    db = SlowDB()
+    ctx = dataclasses.replace(ctx, db=db, timeout_s_override=0.05)
+    trace = []
+    try:
+        res = run_tool("load_to_db", load_args(path), ctx, trace=trace)
+    finally:
+        db.release.set()
+    assert res["error"]["type"] == "timeout" and res["error"]["retryable"] is False
+    assert trace[0]["attempts"] == 1 and db.begin_calls == 1
 
 
 def test_retry_budget_exhausted_returns_retryable_error(make_ctx):
