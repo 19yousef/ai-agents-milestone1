@@ -1,0 +1,61 @@
+transaction_id,customer_id,date,product,unit_price,quantity,total_amount,email
+T0001,C002,08/02/2026,Desk lamp,54.00,2,108.00,customer02@example.com
+T0002,C003,15/03/2026,Notebook,12.50,3,37.50,customer03@example.com
+T0003,C004,22/04/2026,Coffee beans,38.00,4,152.00,customer04@example.com
+T0003,C004,22/04/2026,Coffee beans,38.00,4,152.00,customer04@example.com
+T0004,C005,01/05/2026,Headphones,149.90,5,749.50,customer05@example.com
+T0005, C006 ,08/06/2026,Water bottle,24.00,1,24.00,customer06@example.com
+T0006,C007,15/07/2026,USB cable,9.90,2,19.80,customer07@example.com
+T0007,C008,22/08/2026,  Desk lamp  ,54.00,3,162.00,customer08@example.com
+T0007,C008,22/08/2026,  Desk lamp  ,54.00,3,162.00,customer08@example.com
+T0008,C009,01/09/2026,Notebook,12.50,4,50.00,customer09@example.com
+T0009,C010,08/10/2026,Coffee beans,38.00,5,190.00,customer10@example.com
+T0010, C011 ,15/11/2026,Headphones,149.90,1,149.90,customer11@example.com
+T0011,C012,22/12/2026,Water bottle,24.00,2,48.00,customer12@example.com
+T0011,C012,22/12/2026,Water bottle,24.00,2,48.00,customer12@example.com
+T0012,C013,01/01/2026,USB cable,9.90,3,29.70,customer13@example.com
+T0013,C014,08/02/2026,Desk lamp,54.00,4,216.00,customer14@example.com
+T0014,C015,15/03/2026,  Notebook  ,12.50,5,62.50,customer15@example.com
+T0015, C016 ,22/04/2026,Coffee beans,38.00,1,38.00,customer16@example.com
+T0015, C016 ,22/04/2026,Coffee beans,38.00,1,38.00,customer16@example.com
+T0016,C017,01/05/2026,Headphones,149.90,2,299.80,customer17@example.com
+T0017,,08/06/2026,Water bottle,24.00,3,72.00,customer18@example.com
+T0018,C019,15/07/2026,USB cable,9.90,4,39.60,customer19@example.com
+T0019,C020,22/08/2026,Desk lamp,54.00,5,270.00,customer20@example.com
+T0019,C020,22/08/2026,Desk lamp,54.00,5,270.00,customer20@example.com
+T0020, C001 ,01/09/2026,Notebook,12.50,1,12.50,customer01@example.com
+T0021,C002,08/10/2026,  Coffee beans  ,38.00,2,76.00,customer02@example.com
+T0022,C003,15/11/2026,Headphones,149.90,3,449.70,customer03@example.com
+T0023,C004,22/12/2026,Water bottle,24.00,4,96.00,customer04@example.com
+T0023,C004,22/12/2026,Water bottle,24.00,4,96.00,customer04@example.com
+T0024,C005,01/01/2026,USB cable,9.90,5,49.50,customer05@example.com
+T0025, C006 ,08/02/2026,Desk lamp,54.00,1,54.00,customer06@example.com
+T0026,C007,15/03/2026,Notebook,12.50,2,25.00,customer07@example.com
+T0027,C008,22/04/2026,Coffee beans,38.00,3,114.00,customer08@example.com
+T0027,C008,22/04/2026,Coffee beans,38.00,3,114.00,customer08@example.com
+T0028,C009,01/05/2026,  Headphones  ,149.90,4,599.60,customer09@example.com
+T0029,C010,08/06/2026,Water bottle,24.00,5,120.00,customer10@example.com
+T0030, C011 ,15/07/2026,USB cable,9.90,1,9.90,customer11@example.com
+T0031,C012,22/08/2026,Desk lamp,54.00,2,108.00,customer12@example.com
+T0031,C012,22/08/2026,Desk lamp,54.00,2,108.00,customer12@example.com
+T0032,C013,01/09/2026,Notebook,12.50,3,37.50,customer13@example.com
+T0033,C014,08/10/2026,Coffee beans,38.00,0,152.00,customer14@example.com
+T0034,C015,15/11/2026,Headphones,149.90,5,749.50,customer15@example.com
+T0035, C016 ,22/12/2026,  Water bottle  ,24.00,1,24.00,customer16@example.com
+T0035, C016 ,22/12/2026,  Water bottle  ,24.00,1,24.00,customer16@example.com
+T0036,C017,01/01/2026,USB cable,9.90,2,19.80,customer17@example.com
+T0037,C018,08/02/2026,Desk lamp,54.00,3,162.00,customer18@example.com
+T0038,C019,15/03/2026,Notebook,12.50,4,50.00,customer19@example.com
+T0039,C020,22/04/2026,Coffee beans,38.00,5,190.00,customer20@example.com
+T0039,C020,22/04/2026,Coffee beans,38.00,5,190.00,customer20@example.com
+T0040, C001 ,01/05/2026,Headphones,149.90,1,149.90,customer01@example.com
+T0041,C002,08/06/2026,Water bottle,24.00,2,48.00,customer02@example.com
+T0042,C003,15/07/2026,  USB cable  ,9.90,3,29.70,customer03@example.com
+T0043,C004,22/08/2026,Desk lamp,54.00,4,216.00,customer04@example.com
+T0043,C004,22/08/2026,Desk lamp,54.00,4,216.00,customer04@example.com
+T0044,C005,01/09/2026,Notebook,12.50,5,62.50,customer05@example.com
+T0045, C006 ,08/10/2026,Coffee beans,38.00,1,38.00,customer06@example.com
+T0046,C007,15/11/2026,Headphones,149.90,2,299.80,customer07@example.com
+T0047,C008,22/12/2026,Water bottle,24.00,3,72.00,customer08@example.com
+T0047,C008,22/12/2026,Water bottle,24.00,3,72.00,customer08@example.com
+T0048,C009,01/01/2026,USB cable,9.90,4,39.60,customer09@example.com

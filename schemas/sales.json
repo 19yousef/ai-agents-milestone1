@@ -1,0 +1,15 @@
+{
+  "name": "sales",
+  "description": "Target schema for the sales table (demo). Dates are ISO after cleaning; emails must be masked.",
+  "columns": {
+    "transaction_id": {"type": "str", "required": true, "pattern": "^T\\d{4}$"},
+    "customer_id": {"type": "str", "required": true, "pattern": "^C\\d{3}$"},
+    "date": {"type": "date", "required": true},
+    "product": {"type": "str", "required": true, "max_length": 80},
+    "unit_price": {"type": "float", "required": true, "min": 0},
+    "quantity": {"type": "int", "required": true, "min": 1},
+    "total_amount": {"type": "float", "required": true, "min": 0},
+    "email": {"type": "str", "required": true, "pattern": "^[^@\\s]\\*\\*\\*@[^@\\s]+\\.[A-Za-z]{2,}$"}
+  },
+  "unique": ["transaction_id"]
+}
