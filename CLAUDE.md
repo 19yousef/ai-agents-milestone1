@@ -9,19 +9,28 @@ first, then implement, run everything, fix failures. I have about 3 days, so
 prefer a small, correct, fully tested scope over a big one.
 
 ## My project (fill before starting; if anything is blank, ask me before writing code)
-- Approved tool table, including changes agreed in the lecturer's feedback:
-  <PASTE TOOL TABLE FROM MY APPROVED PROPOSAL HERE>
-- Names for every document: Yousef Ishan (יוסף עישאן)
-  <ADD PARTNER NAME if submitting as a pair. If solo, write "solo" in the
-  contribution table and never invent a partner.>
+- Approved tool table, including changes agreed in the lecturer's feedback
+  (agent problem: clean a sales-transactions CSV and load it into a DB):
+  | Tool | Kind | Input | Output | Failures | Approval |
+  |---|---|---|---|---|---|
+  | profile_file | read | file_path | columns, types, % missing, duplicates, sample | file_not_found, bad_encoding | no |
+  | apply_transform | compute on an intermediate copy | operation from an allowlist + params | new intermediate file + rows changed | unknown_operation, invalid_arguments, column_missing | no (allowlist only) |
+  | validate_data | compute | intermediate file + target schema | ok + errors with row numbers | schema_not_found | no |
+  | load_to_db | write (PostgreSQL; MOCK in Milestone 1) | intermediate file, table, batch_id | rows_loaded, rows_verified, batch_id | db_connection_error, duplicate_batch, schema_mismatch, row_count_mismatch | yes, if >10% of rows were rejected |
+  apply_transform allowlist: rename_column, cast_type (dd/mm/yyyy -> ISO via
+  source_format), drop_duplicates, fill_missing, drop_missing, strip_whitespace,
+  mask_pii (email|phone|id).
+- Names for every document: solo submission: Yousef Ishan (יוסף עישאן).
+  The contribution table must be true; never invent it.
 - Doc language: docs/milestone1.md and docs/ai_usage.md in Hebrew.
   Code, comments, file names and README in English.
 - Course-published package versions (from the course site or the class Colab
-  notebooks): <PASTE VERSIONS HERE>. Pin requirements.txt to EXACTLY these.
-  You have no internet, so never guess versions; if any are missing, list them
-  for me.
+  notebooks): pydantic==2.14.2, pytest==8.4.2 (installed in a clean Colab,
+  where all 86 tests passed). Pin requirements.txt to EXACTLY these.
+  google-genai stays optional, commented and unpinned (Gemini adapter untested).
+  Never guess versions.
 - GitHub repo: ai-agents-milestone1 (public, so a Colab `git clone` works).
-  URL: <PASTE URL>
+  URL: https://github.com/19yousef/ai-agents-milestone1
 - The tools must serve MY agent's problem. Do not reuse the lecturer's example
   tools (search_docs, get_deadlines, ...) unless they are in my table.
 - If any of my tools writes or changes something (DB load, file write, send),
@@ -125,7 +134,7 @@ Lecture 1 (loop):
 
 ## How to work
 1. Read everything; ask me ONE short batch of questions for anything missing
-   (tool table, versions, partner/solo, repo URL).
+   (tool table, versions, repo URL).
 2. Show a short plan (files, each tool's contract, state schema, the comparison
    scenario, how the transient-failure trace is produced). Wait for my OK.
 3. Implement in small steps, run pytest after each step. Every number in the

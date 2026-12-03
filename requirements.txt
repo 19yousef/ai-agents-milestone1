@@ -1,8 +1,6 @@
-# Exact course-published versions are still missing.
-# TODO: replace each line with the exact course version, e.g. pydantic==<course version>.
-# Do not guess versions.
-pydantic  # TODO: ==<course version>
-pytest  # TODO: ==<course version>
+pydantic==2.14.2
+pytest==8.4.2
 
-# Optional, only for the real-model adapter (not needed for tests or the mock demo):
-# google-genai  # TODO: ==<course version>
+# Optional, only for the real-model adapter (GeminiAdapter). UNTESTED: never run
+# with a real key. Not needed for the tests or the MOCK demos.
+# google-genai

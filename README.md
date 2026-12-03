@@ -51,7 +51,7 @@ python -m src.agent --demo all         # writes docs/traces/*.jsonl
 python -m src.agent --show-traces
 ```
 
-**Note on versions:** `requirements.txt` will be pinned to the course-published versions. Until those are filled in, the lines are unpinned and marked TODO.
+**Versions:** `requirements.txt` pins `pydantic==2.14.2` and `pytest==8.4.2`, the versions in a clean Colab where all tests passed. `google-genai` is optional, unpinned and commented out; it is only needed for the untested real-model adapter.
 
 ## Demos and traces
 
