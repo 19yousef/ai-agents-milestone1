@@ -1,0 +1,68 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	precheck(precheck)
+	decide(decide)
+	check_request(check_request)
+	profile_file(profile_file)
+	apply_transform(apply_transform)
+	validate_data(validate_data)
+	load_to_db(load_to_db)
+	ask_user(ask_user)
+	await_approval(await_approval)
+	report(report)
+	failed(failed)
+	stopped_repeat(stopped_repeat)
+	stopped_budget(stopped_budget)
+	stopped_clarify(stopped_clarify)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> precheck;
+	apply_transform -. &nbsp;STEP_FAILED&nbsp; .-> decide;
+	apply_transform -. &nbsp;BUDGET_EXHAUSTED&nbsp; .-> stopped_budget;
+	apply_transform -. &nbsp;REPEATED_FAILURE&nbsp; .-> stopped_repeat;
+	ask_user -. &nbsp;USER_REPLIED&nbsp; .-> decide;
+	ask_user -. &nbsp;FILE_REPLIED&nbsp; .-> precheck;
+	await_approval -. &nbsp;APPROVED&nbsp; .-> load_to_db;
+	await_approval -. &nbsp;REJECTED&nbsp; .-> report;
+	check_request -. &nbsp;RUN_TRANSFORM&nbsp; .-> apply_transform;
+	check_request -. &nbsp;NEEDS_APPROVAL&nbsp; .-> await_approval;
+	check_request -. &nbsp;REQUEST_REJECTED&nbsp; .-> decide;
+	check_request -. &nbsp;RUN_LOAD&nbsp; .-> load_to_db;
+	check_request -. &nbsp;RUN_PROFILE&nbsp; .-> profile_file;
+	check_request -. &nbsp;BUDGET_EXHAUSTED&nbsp; .-> stopped_budget;
+	check_request -. &nbsp;REPEATED_FAILURE&nbsp; .-> stopped_repeat;
+	check_request -. &nbsp;RUN_VALIDATE&nbsp; .-> validate_data;
+	decide -. &nbsp;CLARIFY&nbsp; .-> ask_user;
+	decide -. &nbsp;TOOL_REQUESTED&nbsp; .-> check_request;
+	decide -. &nbsp;MODEL_FAILED&nbsp; .-> failed;
+	decide -. &nbsp;FINAL&nbsp; .-> report;
+	decide -. &nbsp;CLARIFY_LIMIT&nbsp; .-> stopped_clarify;
+	load_to_db -. &nbsp;STEP_FAILED&nbsp; .-> decide;
+	load_to_db -. &nbsp;BUDGET_EXHAUSTED&nbsp; .-> stopped_budget;
+	load_to_db -. &nbsp;REPEATED_FAILURE&nbsp; .-> stopped_repeat;
+	precheck -. &nbsp;FILE_MISSING&nbsp; .-> ask_user;
+	precheck -. &nbsp;FILE_REJECTED&nbsp; .-> failed;
+	precheck -. &nbsp;FILE_OK&nbsp; .-> profile_file;
+	precheck -. &nbsp;CLARIFY_LIMIT&nbsp; .-> stopped_clarify;
+	profile_file -. &nbsp;STEP_FAILED&nbsp; .-> decide;
+	profile_file -. &nbsp;BUDGET_EXHAUSTED&nbsp; .-> stopped_budget;
+	profile_file -. &nbsp;REPEATED_FAILURE&nbsp; .-> stopped_repeat;
+	validate_data -. &nbsp;STEP_FAILED&nbsp; .-> decide;
+	validate_data -. &nbsp;BUDGET_EXHAUSTED&nbsp; .-> stopped_budget;
+	validate_data -. &nbsp;REPEATED_FAILURE&nbsp; .-> stopped_repeat;
+	failed --> __end__;
+	report --> __end__;
+	stopped_budget --> __end__;
+	stopped_clarify --> __end__;
+	stopped_repeat --> __end__;
+	apply_transform -. &nbsp;STEP_RETRY&nbsp; .-> apply_transform;
+	load_to_db -. &nbsp;STEP_RETRY&nbsp; .-> load_to_db;
+	profile_file -. &nbsp;STEP_RETRY&nbsp; .-> profile_file;
+	validate_data -. &nbsp;STEP_RETRY&nbsp; .-> validate_data;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

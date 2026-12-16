@@ -160,3 +160,8 @@ Lecture 1 (loop):
 - Stage 3: src/agent.py + docs/traces/ + notebook + README.
 - Stage 4: docs/milestone1.md (Hebrew, max 2 pages) + ai_usage.md + final
   verification and checklist.
+
+## Milestone 2 (LangGraph, due Wednesday 16.12.2026 end of day)
+- The Stage 0-4 rules above are for Milestone 1 ONLY. Milestone 1 is done.
+- Milestone 2 converts the same agent logic to a LangGraph StateGraph and uses
+  the stages I send in chat. Follow those, not the list above.

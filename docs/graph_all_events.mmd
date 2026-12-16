@@ -1,0 +1,46 @@
+graph TD
+    __start__([START])
+    __end__([END])
+    __start__ --> precheck
+    precheck -->|"FILE_OK"| profile_file
+    precheck -->|"FILE_MISSING"| ask_user
+    precheck -->|"FILE_REJECTED"| failed
+    precheck -->|"CLARIFY_LIMIT"| stopped_clarify
+    decide -->|"TOOL_REQUESTED"| check_request
+    decide -->|"FINAL"| report
+    decide -->|"CLARIFY"| ask_user
+    decide -->|"CLARIFY_LIMIT"| stopped_clarify
+    decide -->|"MODEL_FAILED"| failed
+    check_request -->|"RUN_PROFILE"| profile_file
+    check_request -->|"RUN_TRANSFORM"| apply_transform
+    check_request -->|"RUN_VALIDATE"| validate_data
+    check_request -->|"RUN_LOAD"| load_to_db
+    check_request -->|"NEEDS_APPROVAL"| await_approval
+    check_request -->|"REQUEST_REJECTED"| decide
+    check_request -->|"REPEATED_FAILURE"| stopped_repeat
+    check_request -->|"BUDGET_EXHAUSTED"| stopped_budget
+    ask_user -->|"FILE_REPLIED"| precheck
+    ask_user -->|"USER_REPLIED"| decide
+    await_approval -->|"APPROVED"| load_to_db
+    await_approval -->|"REJECTED"| report
+    profile_file -->|"STEP_OK / STEP_FAILED"| decide
+    profile_file -->|"STEP_RETRY"| profile_file
+    profile_file -->|"REPEATED_FAILURE"| stopped_repeat
+    profile_file -->|"BUDGET_EXHAUSTED"| stopped_budget
+    apply_transform -->|"STEP_OK / STEP_FAILED"| decide
+    apply_transform -->|"STEP_RETRY"| apply_transform
+    apply_transform -->|"REPEATED_FAILURE"| stopped_repeat
+    apply_transform -->|"BUDGET_EXHAUSTED"| stopped_budget
+    validate_data -->|"STEP_OK / STEP_FAILED"| decide
+    validate_data -->|"STEP_RETRY"| validate_data
+    validate_data -->|"REPEATED_FAILURE"| stopped_repeat
+    validate_data -->|"BUDGET_EXHAUSTED"| stopped_budget
+    load_to_db -->|"STEP_OK / STEP_FAILED"| decide
+    load_to_db -->|"STEP_RETRY"| load_to_db
+    load_to_db -->|"REPEATED_FAILURE"| stopped_repeat
+    load_to_db -->|"BUDGET_EXHAUSTED"| stopped_budget
+    report --> __end__
+    failed --> __end__
+    stopped_repeat --> __end__
+    stopped_budget --> __end__
+    stopped_clarify --> __end__

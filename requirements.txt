@@ -1,5 +1,7 @@
+langgraph==1.2.25
 pydantic==2.14.2
 pytest==8.4.2
+typing_extensions==4.16.0
 
 # Optional, only for the real-model adapter (GeminiAdapter). UNTESTED: never run
 # with a real key. Not needed for the tests or the MOCK demos.

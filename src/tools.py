@@ -283,6 +283,9 @@ class ToolContext:
     rng: random.Random = field(default_factory=lambda: random.Random(0))
     base_delay_s: float = 0.2
     timeout_s_override: Optional[float] = None  # tests use a tiny timeout
+    # The LangGraph version passes 1: one attempt per call, the graph does the retrying.
+    # None (default) = the tool's own retry budget. It can only lower that budget.
+    max_attempts_override: Optional[int] = None
 
     def __post_init__(self):
         # Make the mappings read-only so a tool cannot change the snapshot.
@@ -982,11 +985,24 @@ def _call_with_timeout(spec: ToolSpec, parsed: BaseModel, ctx: ToolContext, time
         executor.shutdown(wait=False, cancel_futures=True)
 
 
+def max_attempts(spec: ToolSpec) -> int:
+    """The tool's retry budget, from the REGISTRY: first attempt + allowed retries."""
+    return 1 + spec.max_retries
+
+
+def backoff_delay(ctx: ToolContext, attempt: int) -> float:
+    """Wait after failed attempt number `attempt` (1, 2, ...): exponential backoff
+    with jitter: base, 2*base, 4*base ... plus up to base/2."""
+    return ctx.base_delay_s * 2 ** (attempt - 1) + ctx.rng.uniform(0, ctx.base_delay_s / 2)
+
+
 def _execute_with_policy(spec: ToolSpec, parsed: BaseModel, ctx: ToolContext) -> tuple[dict, int]:
     """Execute with timeout and retry budget. Returns (result envelope, attempts)."""
     timeout_s = ctx.timeout_s_override or spec.timeout_s
-    max_attempts = 1 + spec.max_retries
-    for attempt in range(1, max_attempts + 1):
+    limit = max_attempts(spec)
+    if ctx.max_attempts_override is not None:
+        limit = max(1, min(limit, ctx.max_attempts_override))
+    for attempt in range(1, limit + 1):
         try:
             data = _call_with_timeout(spec, parsed, ctx, timeout_s)
             try:
@@ -997,11 +1013,9 @@ def _execute_with_policy(spec: ToolSpec, parsed: BaseModel, ctx: ToolContext) ->
             return ok(out.model_dump(mode="json")), attempt
         except TransientError as e:
             safe_to_retry = e.type in spec.retry_on
-            if not safe_to_retry or attempt == max_attempts:
+            if not safe_to_retry or attempt == limit:
                 return err(e.type, e.message, safe_to_retry, e.details), attempt
-            # Exponential backoff with jitter: base, 2*base, 4*base ... plus up to base/2.
-            delay = ctx.base_delay_s * 2 ** (attempt - 1) + ctx.rng.uniform(0, ctx.base_delay_s / 2)
-            ctx.sleep(delay)
+            ctx.sleep(backoff_delay(ctx, attempt))
         except PermanentError as e:
             return err(e.type, e.message, False, e.details), attempt
         except Exception:
