@@ -1,4 +1,4 @@
-# AI Agents, Milestone 2: sales-CSV cleaning agent as a LangGraph graph
+# AI Agents, Milestone 2: sales-file (CSV and Parquet) cleaning agent as a LangGraph graph
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/19yousef/ai-agents-milestone1/blob/main/notebook.ipynb)
 
