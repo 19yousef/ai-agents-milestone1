@@ -1,0 +1,21 @@
+graph TD
+    precheck -->|"FILE_OK"| profile_file
+    profile_file --> decide
+    decide -->|"TOOL_REQUESTED"| check_request
+    check_request -->|"RUN_TRANSFORM"| apply_transform
+    apply_transform -->|"via decide"| validate_data
+    validate_data -->|"via decide, no approval needed"| load_to_db
+    validate_data -->|"via decide, over 10% rejected"| await_approval
+    await_approval -->|"APPROVED"| load_to_db
+    await_approval -->|"REJECTED"| report
+    load_to_db -->|"STEP_RETRY (every tool has this loop)"| load_to_db
+    load_to_db -->|"via decide, FINAL"| report
+    decide -->|"CLARIFY"| ask_user
+    ask_user -->|"USER_REPLIED"| decide
+    ask_user[["ask_user: interrupt()"]]
+    await_approval[["await_approval: interrupt()"]]
+    any_step(["any tool, decide, check_request or precheck"])
+    any_step -->|"REPEATED_FAILURE"| stopped_repeat
+    any_step -->|"BUDGET_EXHAUSTED"| stopped_budget
+    any_step -->|"MODEL_FAILED / FILE_REJECTED"| failed
+    any_step -->|"CLARIFY_LIMIT"| stopped_clarify

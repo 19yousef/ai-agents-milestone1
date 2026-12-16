@@ -4,6 +4,8 @@
 
 Submitted by Yousef Ishan (solo submission).
 
+Documents (in Hebrew): [Milestone 2 document](docs/milestone2.md), [one-page progress report](docs/progress_report.md) ([PDF](docs/progress_report.pdf)), [AI usage appendix](docs/ai_usage.md).
+
 The agent takes a messy sales CSV, profiles it, cleans it step by step, validates it and loads it into a database. Milestone 2 runs the same logic as Milestone 1 as a LangGraph `StateGraph`: conditional edges, a model-tools loop, a step budget, pauses with `interrupt()`, and a checkpointer that keeps every thread separate.
 
 The model only **requests** an action; the code **decides**. The plain Python loop of Milestone 1, `src/agent.py`, is kept as the **lesson-4 baseline** for comparison. Its description is in the second half of this file.
@@ -123,8 +125,12 @@ src/tools.py            the four tools, run_tool, MockPostgres (Milestone 1, reu
 src/state.py            AgentState, ThreadStore, SessionMemory, build_context (reused)
 src/agent.py            lesson-4 baseline: the plain loop; also holds MockModel (reused)
 tests/test_graph.py, tests/test_graph_demo.py    Milestone 2 tests
+tests/test_docs.py      tests behind the documents (overview diagram, proposal cases 1 and 3)
+docs/milestone2.md      the Milestone 2 document
+docs/progress_report.md, docs/progress_report.pdf    one-page progress report
 docs/traces/graph/      Milestone 2 traces
-docs/graph_all_events.mmd, docs/graph.mmd        the diagrams
+docs/graph_all_events.mmd, docs/graph.mmd        the full diagrams
+docs/graph_overview.mmd  simplified overview, written by hand
 notebook.ipynb          the single notebook, only runs the code
 ```
 
