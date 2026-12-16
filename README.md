@@ -6,7 +6,7 @@ Submitted by Yousef Ishan (solo submission).
 
 Documents (in Hebrew): [Milestone 2 document](docs/milestone2.md), [one-page progress report](docs/progress_report.md) ([PDF](docs/progress_report.pdf)), [AI usage appendix](docs/ai_usage.md).
 
-The agent takes a messy sales CSV, profiles it, cleans it step by step, validates it and loads it into a database. Milestone 2 runs the same logic as Milestone 1 as a LangGraph `StateGraph`: conditional edges, a model-tools loop, a step budget, pauses with `interrupt()`, and a checkpointer that keeps every thread separate.
+The agent takes a messy sales file (CSV or Parquet), profiles it, cleans it step by step, validates it and loads it into a database. Milestone 2 runs the same logic as Milestone 1 as a LangGraph `StateGraph`: conditional edges, a model-tools loop, a step budget, pauses with `interrupt()`, and a checkpointer that keeps every thread separate.
 
 The model only **requests** an action; the code **decides**. The plain Python loop of Milestone 1, `src/agent.py`, is kept as the **lesson-4 baseline** for comparison. Its description is in the second half of this file.
 
@@ -31,7 +31,7 @@ python -m src.graph_demo --demo checkpointer
 python -m src.graph_demo --mermaid         # writes the two diagrams in docs/
 ```
 
-`requirements.txt` pins the direct dependencies exactly: `langgraph==1.2.25`, `pydantic==2.14.2`, `pytest==8.4.2`, `typing_extensions==4.16.0`.
+`requirements.txt` pins the direct dependencies exactly: `langgraph==1.2.25`, `pyarrow==25.0.1`, `pydantic==2.14.2`, `pytest==8.4.2`, `typing_extensions==4.16.0`.
 
 ## The graph
 
@@ -93,10 +93,10 @@ LangGraph's own drawing is in `docs/graph.mmd`. It keeps only one label per arro
 - **Model:** `MockModel` is deterministic if-logic, no LLM and no key. The drop-table demo uses a small scripted MOCK model.
 - **Database:** `MockPostgres` is an in-memory stand-in with insert and select only. There is no real PostgreSQL adapter yet.
 - **Failures:** the database errors in the transient and controlled-stop demos are injected by `FlakyDB`.
-- **Data:** synthetic CSV files with fake `@example.com` addresses.
+- **Data:** synthetic CSV files, and one Parquet copy, with fake `@example.com` addresses.
 - **Real model:** `GeminiAdapter` is optional and **untested**; it has never been run with a real key.
 
-CSV is the only supported format. Parquet is not implemented.
+Input files may be CSV or Parquet. Parquet columns must be text, numbers or dates, with at most 5,000 rows; every file the agent writes is CSV. `data/sales_normal.parquet` holds the same rows as `data/sales_normal.csv`. The Milestone 1 loop accepts CSV only.
 
 ## Routes, traces and tests
 
@@ -125,6 +125,7 @@ src/tools.py            the four tools, run_tool, MockPostgres (Milestone 1, reu
 src/state.py            AgentState, ThreadStore, SessionMemory, build_context (reused)
 src/agent.py            lesson-4 baseline: the plain loop; also holds MockModel (reused)
 tests/test_graph.py, tests/test_graph_demo.py    Milestone 2 tests
+tests/test_parquet.py   Parquet input: the full route, typed columns, bad files
 tests/test_docs.py      tests behind the documents (overview diagram, proposal cases 1 and 3)
 docs/milestone2.md      the Milestone 2 document
 docs/progress_report.md, docs/progress_report.pdf    one-page progress report

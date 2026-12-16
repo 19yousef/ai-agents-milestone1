@@ -35,6 +35,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable, Literal, Mapping, Optional
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 # ---------------------------------------------------------------------------
@@ -45,6 +47,7 @@ MAX_SAMPLE_VALUE_CHARS = 80    # truncate long cell values in profile samples
 MAX_LISTED_ITEMS = 50          # truncate long error / row lists in outputs
 MAX_MESSAGE_CHARS = 300        # truncate error messages
 APPROVAL_THRESHOLD_PCT = 10.0  # load_to_db needs approval above this rejected %
+MAX_PARQUET_ROWS = 5_000       # Parquet is compressed, so a small file can hold many rows
 
 READ_DIRS = ("data", "work")   # tools may read only from these sandbox folders
 WRITE_DIR = "work"             # apply_transform may write only here
@@ -342,6 +345,36 @@ def _parse_csv(raw: bytes) -> tuple[list[str], list[dict]]:
     return header, rows
 
 
+def _parquet_type_ok(t: pa.DataType) -> bool:
+    return (pa.types.is_string(t) or pa.types.is_large_string(t) or pa.types.is_integer(t)
+            or pa.types.is_floating(t) or pa.types.is_date(t))
+
+
+def _parse_parquet(raw: bytes) -> tuple[list[str], list[dict]]:
+    """Parse Parquet bytes into the same shape as _parse_csv: every value is a string.
+    Numbers become their text, dates become ISO text, null and NaN become ""."""
+    try:
+        file = pq.ParquetFile(io.BytesIO(raw))
+        if file.metadata.num_rows > MAX_PARQUET_ROWS:      # known before the data is read
+            raise PermanentError("too_many_rows", f"more than {MAX_PARQUET_ROWS} rows")
+        bad = [f.name for f in file.schema_arrow if not _parquet_type_ok(f.type)]
+        if bad:                                            # e.g. timestamp, list: never guessed
+            raise PermanentError("unsupported_type", "only text, number and date columns are "
+                                 f"supported; change: {', '.join(bad)}")
+        table = file.read()
+    except (pa.ArrowException, OSError):
+        raise PermanentError("bad_encoding", "file is not a valid Parquet file")
+    header = list(table.column_names)
+    rows = [{c: "" if r[c] is None or r[c] != r[c] else str(r[c]) for c in header}  # NaN != NaN
+            for r in table.to_pylist()]
+    return header, rows
+
+
+def _parse_table(path: Path, raw: bytes) -> tuple[list[str], list[dict]]:
+    """The user's file may be CSV or Parquet. Everything the agent writes is CSV."""
+    return _parse_parquet(raw) if path.suffix == ".parquet" else _parse_csv(raw)
+
+
 def _to_csv(header: list[str], rows: list[dict]) -> bytes:
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=header, lineterminator="\n")
@@ -398,13 +431,18 @@ def _infer_type(values: list[str]) -> str:
 # Tool 1: profile_file (read-only)
 # ---------------------------------------------------------------------------
 
+# The user's own file. Only profile_file and apply_transform may read Parquet.
+SourcePath = Field(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_./-]+\.(csv|parquet)$",
+                   description="Relative path inside the sandbox, e.g. data/sales_normal.csv "
+                               "or data/sales_normal.parquet")
+# validate_data and load_to_db get the cleaned intermediate file, which is always CSV.
 CsvPath = Field(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_./-]+\.csv$",
-                description="Relative path inside the sandbox, e.g. data/sales_normal.csv")
+                description="Relative path inside the sandbox, e.g. work/sales_normal__1a2b.csv")
 
 
 class ProfileFileInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    file_path: str = CsvPath
+    file_path: str = SourcePath
     sample_rows: int = Field(default=5, ge=1, le=20)
 
 
@@ -430,7 +468,7 @@ def _check_profile(args: ProfileFileInput, ctx: ToolContext) -> None:
 
 def _exec_profile(args: ProfileFileInput, ctx: ToolContext) -> dict:
     path = _sandbox_path(ctx, args.file_path)
-    header, rows = _parse_csv(_read_file(ctx, path))
+    header, rows = _parse_table(path, _read_file(ctx, path))
     columns = []
     for c in header:
         values = [r[c] for r in rows]
@@ -518,7 +556,7 @@ class ApplyTransformInput(BaseModel):
         json_schema_extra={"x-params-by-operation": {
             op: model.model_json_schema() for op, model in OPERATIONS.items()}},
     )
-    input_path: str = CsvPath
+    input_path: str = SourcePath
     operation: Literal["rename_column", "cast_type", "drop_duplicates", "fill_missing",
                        "drop_missing", "strip_whitespace", "mask_pii"]
     params: dict[str, Any] = Field(default_factory=dict)
@@ -578,7 +616,7 @@ def _require_column(header: list[str], column: str) -> None:
 def _exec_transform(args: ApplyTransformInput, ctx: ToolContext) -> dict:
     src = _sandbox_path(ctx, args.input_path)
     raw = _read_file(ctx, src)
-    header, rows = _parse_csv(raw)
+    header, rows = _parse_table(src, raw)
     op, p = args.operation, args.params
     out_header, out_rows, changed, failed = list(header), [], 0, []
 
@@ -884,8 +922,8 @@ REGISTRY: dict[str, ToolSpec] = {
     "profile_file": ToolSpec(
         name="profile_file",
         description=(
-            "Read-only profile of a CSV file in data/ or work/: columns, inferred type per "
-            "column, % missing values, number of duplicate rows, and a few sample rows. "
+            "Read-only profile of a CSV or Parquet file in data/ or work/: columns, inferred "
+            "type per column, % missing values, number of duplicate rows, and a few sample rows. "
             "Use it FIRST, before deciding on any transform. "
             "Do NOT use it to change data or to check a file against a schema."),
         input_model=ProfileFileInput, output_model=ProfileFileOutput,
@@ -895,9 +933,9 @@ REGISTRY: dict[str, ToolSpec] = {
         name="apply_transform",
         description=(
             "Apply ONE allowlisted cleaning operation (rename_column, cast_type, "
-            "drop_duplicates, fill_missing, drop_missing, strip_whitespace, mask_pii) to a CSV "
-            "and write the result to a NEW intermediate file in work/. The source file is "
-            "never modified. Use it after profile_file, one operation per call. "
+            "drop_duplicates, fill_missing, drop_missing, strip_whitespace, mask_pii) to a CSV or "
+            "Parquet file and write the result to a NEW intermediate CSV file in work/. The "
+            "source file is never modified. Use it after profile_file, one operation per call. "
             "Do NOT use it to validate or load data, or for any other operation."),
         input_model=ApplyTransformInput, output_model=TransformOutput,
         execute=_exec_transform, permission=_check_transform, pre_check=_pre_check_transform,

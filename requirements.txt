@@ -1,4 +1,5 @@
 langgraph==1.2.25
+pyarrow==25.0.1
 pydantic==2.14.2
 pytest==8.4.2
 typing_extensions==4.16.0

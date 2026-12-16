@@ -127,10 +127,10 @@ def make_precheck_node(deps: Deps):
         """Code only: is a file named, allowed, present and of a sane size?"""
         match = FILE_RE.search(state["user_texts"][-1])
         if not match:
-            return ask(state, "Which CSV file in data/ should I clean?", "FILE_MISSING")
+            return ask(state, "Which CSV or Parquet file in data/ should I clean?", "FILE_MISSING")
         args = {"file_path": match.group(0)}
-        if not args["file_path"].endswith(".csv"):
-            return {"answer": "Only .csv files are supported (Parquet is not supported yet).",
+        if not args["file_path"].endswith((".csv", ".parquet")):
+            return {"answer": "Only .csv and .parquet files are supported.",
                     "event": "FILE_REJECTED"}
         try:
             check("profile_file", args, deps.tool_context(state))       # sandbox rules
